@@ -86,6 +86,8 @@ typedef struct HRMSubscriberState {
   bool low_latency;
   /** Requested features. */
   HRMFeature features;
+  /** DrewPebbleOS: from sys_hrm_manager_app_request(), exempt from the Health permission. */
+  bool drew_request;
 
   /** Tick count of the last usable reading this subscriber received. */
   uint64_t last_valid_bpm_ticks;
@@ -185,6 +187,12 @@ struct HRMManagerState {
    * (SpO2), runs at a time.
    */
   HRMFeature active_features;
+
+  /** The running sensor drains its FIFO on the low-latency cadence. */
+  bool low_latency_active;
+
+  /** Latest heart rate sample, for sys_hrm_manager_get_latest_bpm(). */
+  HRMLatestBPM latest_bpm;
 
   /** Activity scene for the heart rate algorithm, re-applied at every sensor power on. */
   HRMActivityScene activity_scene;
