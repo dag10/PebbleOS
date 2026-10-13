@@ -17,6 +17,7 @@
 #include <pebble/services/blob_db/pin_db.h>
 #include <pebble/services/time.h>
 #include <pebble/services/timeline/calendar.h>
+#include <pebble/services/timeline/drew_calendar.h>
 #include <pebble/services/timeline/event.h>
 #include <pebble/services/timeline/peek.h>
 
@@ -31,6 +32,7 @@ typedef struct TimelineEventState {
 static TimelineEventImplGetter s_services[TimelineEventServiceCount] = {
   [TimelineEventService_Calendar] = calendar_get_event_service,
   [TimelineEventService_Peek] = timeline_peek_get_event_service,
+  [TimelineEventService_DrewCalendar] = drew_calendar_get_event_service,
 };
 
 // This mutex protects all state, but is only used for factory resetting synchronously, therefore
