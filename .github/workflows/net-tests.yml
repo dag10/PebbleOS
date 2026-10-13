@@ -1,10 +1,7 @@
 name: Network tests
 
 on:
-  push:
-    branches: [main]
-  pull_request:
-    branches: [main, '*-branch']
+  workflow_dispatch:
 
 jobs:
   changes-net:

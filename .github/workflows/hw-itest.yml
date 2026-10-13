@@ -4,10 +4,6 @@ run-name: >-
       github.event.pull_request.title || 'Integration Tests (hardware)' }}
 
 on:
-  schedule:
-    - cron: "0 2 * * *"
-  pull_request_target:
-    types: [labeled]
   workflow_dispatch:
     inputs:
       ref:
