@@ -165,7 +165,6 @@ static const char *s_syncable_notif_prefs[] = {
   "vibeScoreOnDisconnect",
   "dndManuallyEnabled",
   "dndSmartEnabled",
-  "drewDndFocusEnabled",
   "drewDndFocusActive",
   "dndWeekdaySchedule",
   "dndWeekdayScheduleEnabled",
