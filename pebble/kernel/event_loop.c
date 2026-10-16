@@ -42,6 +42,7 @@
 #include <pebble/services/language_pack.h>
 #include <pebble/services/light.h>
 #include <pebble/services/music_internal.h>
+#include <pebble/services/ping.h>
 #include <pebble/services/put_bytes/put_bytes.h>
 #include <process_management/app_install_manager.h>
 #include <process_management/app_manager.h>
@@ -599,6 +600,9 @@ static PBL_NOINLINE void prv_launcher_main_loop_init(void) {
 #endif
   tick_timer_service_init();
   debounced_connection_service_init();
+#ifdef CONFIG_SERVICE_PING
+  ping_heartbeat_init();
+#endif
   event_service_system_init();
   modal_manager_init();
 
