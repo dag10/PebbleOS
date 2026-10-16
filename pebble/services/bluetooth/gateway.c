@@ -8,6 +8,7 @@
 #include <pbl/pp/transports/gatt.h>
 
 #include <pebble/services/bluetooth/advertising.h>
+#include <pebble/services/bluetooth/drew_app_launch.h>
 #include <pebble/services/bluetooth/gateway.h>
 #if defined(CONFIG_BT_AMS_CLIENT)
 #include <pebble/services/music_ams.h>
@@ -51,6 +52,9 @@ static void prv_services_changed_kernel_main_cb(void *data) {
 #if defined(CONFIG_BT_AMS_CLIENT)
   ams_handle_services_changed();
 #endif
+#if defined(CONFIG_PP_TRANSPORT_GATT)
+  drew_app_launch_handle_services_changed();
+#endif
 }
 
 void bt_gateway_rediscover(void) {
@@ -92,6 +96,9 @@ static void prv_connected_kernel_main_cb(void *data) {
 #if defined(CONFIG_BT_AMS_CLIENT)
   ams_create(conn_handle);
 #endif
+#if defined(CONFIG_PP_TRANSPORT_GATT)
+  drew_app_launch_start(conn_handle);
+#endif
 }
 
 static void prv_disconnected_kernel_main_cb(void *data) {
@@ -101,6 +108,7 @@ static void prv_disconnected_kernel_main_cb(void *data) {
   pbl_bt_service_changed_client_stop(&s_service_changed);
 #if defined(CONFIG_PP_TRANSPORT_GATT)
   pbl_pp_gatt_destroy();
+  drew_app_launch_stop();
 #endif
 #if defined(CONFIG_BT_AMS_CLIENT)
   ams_destroy();
