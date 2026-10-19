@@ -18,6 +18,7 @@
 #include <pebble/services/blob_db/endpoint_private.h>
 #include <pebble/services/clock.h>
 #include <pebble/services/data_logging/data_logging_service.h>
+#include <pebble/services/drew_updates.h>
 #include <pebble/services/mic_capture.h>
 #include <pebble/services/mic_manager.h>
 #include <pebble/services/mic_stream.h>
@@ -144,6 +145,10 @@ void services_normal_init(void) {
 #endif
 
   app_glance_service_init();
+
+#ifdef CONFIG_SERVICE_DREW_UPDATES
+  drew_updates_init();
+#endif
 }
 
 static struct ServiceRunLevelSetting s_runlevel_settings[] = {
