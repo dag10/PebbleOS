@@ -32,6 +32,7 @@
 #include <pebble/services/blob_db/pin_db.h>
 #include <pebble/services/clock.h>
 #include <pebble/services/notifications/alerts_preferences_private.h>
+#include <pebble/services/notifications/drew_notification.h>
 #include <pebble/services/notifications/notification_storage.h>
 #include <pebble/services/time.h>
 #include <pebble/services/timeline/notification_layout.h>
@@ -159,6 +160,11 @@ static PBL_NOINLINE LoadedNotificationNode *prv_loaded_notification_list_load_it
   // load the notification
   TimelineItem notification;
   if (!notification_storage_get((Uuid *)id, &notification)) {
+    return nullptr;
+  }
+  if ((drew_notification_get_flags(&notification) & DrewNotificationFlag_Discreet) &&
+      !drew_notification_hide_contents(&notification)) {
+    timeline_item_free_allocated_buffer(&notification);
     return nullptr;
   }
 
