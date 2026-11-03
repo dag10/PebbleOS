@@ -147,8 +147,6 @@ struct PBL_PACKED pbl_pp_capabilities {
       bool weather_db_sized_records_support : 1;
       /** A description of the watch's platform ends the version response. */
       bool platform_info_appended : 1;
-      /** DrewPebbleOS: notification flags attribute (drew_notification.h). */
-      bool drew_notification_flags_support : 1;
     };
     /** All capability bits. */
     uint64_t flags;
