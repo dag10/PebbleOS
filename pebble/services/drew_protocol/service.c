@@ -18,6 +18,7 @@
 #include <applib/event_service_client.h>
 #include <kernel/events.h>
 #include <pebble/services/drew_protocol.h>
+#include <pebble/services/drew_updates.h>
 #include <system/version.h>
 
 PBL_LOG_MODULE_DEFINE(service_drew_protocol, CONFIG_SERVICE_DREW_PROTOCOL_LOG_LEVEL);
@@ -78,6 +79,9 @@ static uint8_t s_hello_sends;
 
 uint64_t drew_protocol_local_features(void) {
   uint64_t features = 0;
+#ifdef CONFIG_SERVICE_DREW_UPDATES
+  features |= DREW_FEATURE_BIT(DrewFeatureUpdates);
+#endif
   features |= DREW_FEATURE_BIT(DrewFeaturePrefs);
   return features;
 }
@@ -400,6 +404,11 @@ void drew_protocol_msg_callback(struct pbl_pp_session *session, const uint8_t *d
     case DrewServiceCore:
       prv_handle_core(command, payload, payload_length);
       return;
+#ifdef CONFIG_SERVICE_DREW_UPDATES
+    case DrewServiceUpdates:
+      drew_updates_handle_message(command, payload, payload_length);
+      return;
+#endif
     default:
       PBL_LOG_WRN("Unknown service 0x%x, dropped", service);
       return;

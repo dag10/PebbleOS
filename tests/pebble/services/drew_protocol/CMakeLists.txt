@@ -12,4 +12,6 @@ pbl_clar_test(test_drew_protocol
     third_party/nimble/mynewt-nimble/nimble/host/include
     third_party/nimble/mynewt-nimble/nimble/transport/include
     third_party/nimble/mynewt-nimble/porting/nimble/include
+  DEFINES
+    CONFIG_SERVICE_DREW_UPDATES=1
 )
