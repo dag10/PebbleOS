@@ -14,9 +14,7 @@
 #include <pbl/bluetooth/gap.h>
 #include <pbl/i18n/i18n.h>
 #include <pbl/kernel/assert.h>
-#include <pbl/kernel/work.h>
 #include <pbl/logging/logging.h>
-#include <pbl/pp/protocol.h>
 #include <pbl/util/string.h>
 
 #include <applib/app.h>
@@ -28,13 +26,12 @@
 #include <applib/graphics/graphics.h>
 #include <applib/graphics/gtypes.h>
 #include <applib/ui/ui.h>
-#include <kernel/system_message.h>
 #include <kernel/ui/kernel_ui.h>
 #include <kernel/ui/system_icons.h>
-#include <pebble/services/app_session.h>
 #include <pebble/services/bluetooth/bonding.h>
 #include <pebble/services/bluetooth/link.h>
 #include <pebble/services/bluetooth/local_id.h>
+#include <pebble/services/drew_protocol.h>
 #include <resource/resource_ids.auto.h>
 #include <shell/normal/app_idle_timeout.h>
 #include <shell/system_theme.h>
@@ -88,6 +85,7 @@ typedef struct SettingsBluetoothData {
   EventServiceInfo bt_connection_event_info;
   EventServiceInfo bt_pairing_event_info;
   EventServiceInfo ble_device_name_updated_event_info;
+  EventServiceInfo drew_event_info;
 } SettingsBluetoothData;
 
 // BT stack interaction stuff
@@ -109,11 +107,9 @@ static bool prv_can_ping_phone(SettingsBluetoothData *data) {
   if (!first || !is_remote_connected(first)) {
     return false;
   }
-  // The cache outlives the system session and is cleared only when the phone changes, so the
-  // row stays while the app is briefly disconnected.
-  struct pbl_pp_capabilities capabilities;
-  app_session_get_system_capabilities(&capabilities);
-  return (capabilities.flags & PBL_PP_CAP_DREW_FIND_PHONE) != 0;
+  // The phone's Drew features are cached across sessions, so the row stays while the app is
+  // briefly disconnected.
+  return drew_protocol_has_feature(DrewFeatureFindPhone);
 }
 
 static bool prv_is_ping_row(SettingsBluetoothData *data, uint16_t row) {
@@ -128,14 +124,6 @@ static uint16_t prv_num_rows(SettingsBluetoothData *data) {
   return list_count(data->remote_list_head) + 1 + (data->show_ping_row ? 1 : 0);
 }
 
-static void prv_send_system_message_cb(void *type) {
-  system_message_send((SystemMessageType)(uintptr_t)type);
-}
-
-static void prv_send_system_message(SystemMessageType type) {
-  pbl_sys_work_call(prv_send_system_message_cb, (void *)(uintptr_t)type);
-}
-
 static void prv_ping_timer_cb(void *context) {
   SettingsBluetoothData *data = context;
   data->ping_timer = nullptr;
@@ -146,10 +134,10 @@ static void prv_toggle_ping_phone(SettingsBluetoothData *data) {
   if (data->ping_timer) {
     app_timer_cancel(data->ping_timer);
     data->ping_timer = nullptr;
-    prv_send_system_message(SysMsgDrewFindPhoneStop);
+    drew_protocol_send(DrewServiceFindPhone, DrewFindPhoneCommandStop, nullptr, 0);
   } else {
     data->ping_timer = app_timer_register(PING_PHONE_DURATION_MS, prv_ping_timer_cb, data);
-    prv_send_system_message(SysMsgDrewFindPhone);
+    drew_protocol_send(DrewServiceFindPhone, DrewFindPhoneCommandStart, nullptr, 0);
   }
   settings_menu_mark_dirty(SettingsMenuItemBluetooth);
 }
@@ -261,6 +249,12 @@ static void prv_settings_bluetooth_event_handler(PebbleEvent *event, void *conte
       settings_menu_reload_data(SettingsMenuItemBluetooth);
       break;
     }
+
+    case PEBBLE_DREW_EVENT:
+      if (event->drew.type == DrewEventPhoneFeatures) {
+        settings_menu_reload_data(SettingsMenuItemBluetooth);
+      }
+      break;
 
     default:
       break;
@@ -520,6 +514,12 @@ static void prv_expand_cb(SettingsCallbacks *context) {
   event_service_client_subscribe(&data->bt_connection_event_info);
   event_service_client_subscribe(&data->bt_pairing_event_info);
   event_service_client_subscribe(&data->ble_device_name_updated_event_info);
+  data->drew_event_info = (EventServiceInfo){
+    .type = PEBBLE_DREW_EVENT,
+    .handler = prv_settings_bluetooth_event_handler,
+    .context = data,
+  };
+  event_service_client_subscribe(&data->drew_event_info);
 
   // Reload & redraw after pairing popup
   app_focus_service_subscribe_handlers((AppFocusHandlers){.did_focus = prv_focus_handler});
@@ -535,6 +535,7 @@ static void prv_hide_cb(SettingsCallbacks *context) {
   event_service_client_unsubscribe(&data->bt_connection_event_info);
   event_service_client_unsubscribe(&data->bt_pairing_event_info);
   event_service_client_unsubscribe(&data->ble_device_name_updated_event_info);
+  event_service_client_unsubscribe(&data->drew_event_info);
   app_focus_service_unsubscribe();
 }
 
